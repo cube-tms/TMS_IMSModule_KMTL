@@ -1,0 +1,1489 @@
+﻿@using System.Data
+@{
+    Layout = null;
+}
+
+<!DOCTYPE html>
+
+<html>
+<head>
+    <meta name="viewport" content="width=device-width" />
+    <link rel="icon" type="image/png" href="~/Content/Images/Icons/favicon.ico" />
+    <title>IMS Module</title>
+
+    <link href="~/Content/IMS.css" rel="stylesheet" />
+    <style>
+        .hidden {
+            display: none;
+        }
+    </style>
+</head>
+<body class="body">
+    <link href="~/Content/IMS_bootstrapmin.css" rel="stylesheet" media="screen" />
+    <script src="~/Content/Scripts/jquery-3.3.1.min.js"></script>
+    <script src="~/Content/Scripts/bootstrap.min.js"></script>
+    <script src="https://code.jquery.com/jquery-3.5.1.js"></script>
+    <script src="https://cdn.datatables.net/1.10.22/js/jquery.dataTables.min.js"></script>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.10.2/font/bootstrap-icons.css">
+
+    <script type="text/javascript">
+        $(document).ready(function () {
+            document.body.style.zoom = "75%";
+            $(document).bind('keydown', function () {
+                if (event.keyCode == '37') {
+                    $("#incident_image").removeAttr('checked', false);
+                    $("#back_image").attr('checked', 'checked');
+                    $('#back_image').removeClass('hidden');
+                    $('#back_video').addClass('hidden');
+                    $('#front_image').addClass('hidden');
+                    $('#front_video').addClass('hidden');
+                    $('#Id_Image').addClass('hidden');
+                    $('#avc_Image').addClass('hidden');
+                }
+                else if (event.keyCode == '39') {
+                    $("#back_image").removeAttr('checked', false);
+                    $("#incident_image").attr('checked', 'checked');
+                    $('#front_image').removeClass('hidden');
+                    $('#back_video').addClass('hidden');
+                    $('#back_image').addClass('hidden');
+                    $('#front_video').addClass('hidden');
+                    $('#Id_Image').addClass('hidden');
+                    $('#avc_Image').addClass('hidden');
+                }
+            });
+
+        });
+    </script>
+
+    <script type="text/javascript">
+
+        var transactionID;
+        var penaltyamount;
+        var overloadamount;
+        var vehiclefare;
+        var payment_method;
+        var operation_name;
+        var vehtypeauto;
+        var jou;
+        var avc_class;
+        var filtertext;
+        var localtag;
+        var ResponceClass;
+        var vehicleno;
+
+
+        $(function () {
+
+            $('#SelectedDate,#FromDate,#ToDate').datepicker({
+                changeMonth: true,
+                changeYear: true,
+                format: "yyyy-mm-dd",
+                language: "tr"
+            });
+
+            var a = new Date();
+            var Month = a.getMonth() + 1;
+            var year = a.getFullYear();
+            var day = a.getDate();
+            if ($('#SelectedDate,#FromDate,#ToDate').val() == '') {
+                $('#SelectedDate,#FromDate,#ToDate').val(year + '-' + Month + '-' + day);
+            }
+
+            $('#SelectedDate,#FromDate,#ToDate').on('changeDate', function (ev) {
+                $(this).datepicker('hide');
+            });
+
+            $('#SelectedDate,#Shift ,#lane').on('change', function () {
+                var formData = new FormData();
+                formData.append("Date", $('#SelectedDate').val());
+                formData.append("Shift", $('#Shift option:selected').attr('id'));
+                formData.append("Lane", $('#lane option:selected').val());
+                $.ajax({
+                    url: '/IMS/TcDetails',
+                    type: "post",
+                    contentType: false,
+                    processData: false,
+                    dataType: "json",
+                    data: formData,
+                    success: function (data) {
+                        $('#TC').empty().append($("<option id='0'>All</option>"));
+                        $.each(data, function (key, value) {
+                            $("#TC").append($("<option></option>").val(value.User_id).html(value.User_id));
+                        });
+                    },
+                    error: function (data) {
+                        alert("Error ");
+                    }
+                });
+            });
+
+
+            $("#chk_vehicle_num").click(function () {
+                $("#chk_transaction_id").attr("checked", false); //uncheck all checkboxes
+                $("#chk_Bank_id").attr("checked", false);
+                $("#chk_tagId").attr("checked", false);
+                $(this).attr("checked", true);  //check the clicked one
+            });
+
+            $("#chk_transaction_id").click(function () {
+                $("#chk_vehicle_num").attr("checked", false); //uncheck all checkboxes
+                $("#chk_Bank_id").attr("checked", false);
+                $("#chk_tagId").attr("checked", false);
+                $(this).attr("checked", true);  //check the clicked one
+            });
+
+            $("#chk_Bank_id").click(function () {
+                $("#chk_vehicle_num").attr("checked", false); //uncheck all checkboxes
+                $("#chk_transaction_id").attr("checked", false);
+                $("#chk_tagId").attr("checked", false);
+                $(this).attr("checked", true);  //check the clicked one
+            });
+            $("#chk_tagId").click(function () {
+                $("#chk_vehicle_num").attr("checked", false); //uncheck all checkboxes
+                $("#chk_transaction_id").attr("checked", false);
+                $("#chk_Bank_id").attr("checked", false);
+                $(this).attr("checked", true);  //check the clicked one
+            });
+
+            $('#search_div,#DateSearch_div').find("*").prop('disabled', true);
+
+            $('#filter').on('change', function () {
+                var target = $('#filter option:selected').val();
+                if (target == "Search") {
+                    $('#search_div,#DateSearch_div').find("*").prop('disabled', false);
+                    $("#chk_vehicle_num").attr("checked", false);
+                    $("#chk_transaction_id").attr("checked", false);
+                }
+                else {
+                    $('#search_div,#DateSearch_div').find("*").prop('disabled', true);
+                }
+            });
+
+            jQuery.noConflict();
+            var table = $('#tbl_details').DataTable({
+                "paging": true,
+                "pageLength": 10,
+                "ordering": false,
+                "scrollY": 200,
+            });
+            function loadData(pageNumber, pageSize) {
+
+                $('#dis_filter').find("*").prop('disabled', true);
+                var TransactionId = 0;
+                var VehNumber = 0;
+                var BankId = 0;
+                var TagId = 0;
+                $('#reason').val("");
+                if ($('#chk_transaction_id').is(':checked')) {
+
+                    TransactionId = $('#chk_text').val();
+                }
+                else if ($('#chk_Bank_id').is(':checked')) {
+
+                    BankId = $('#chk_text').val();
+                }
+                else if ($('#chk_tagId').is(':checked')) {
+
+                    TagId = $('#chk_text').val();
+                }
+                else if ($('#chk_vehicle_num').is(':checked')) {
+
+                    VehNumber = $('#chk_text').val();
+                }
+                $('#tbl_details tbody').empty();
+                var formData1 = new FormData();
+                formData1.append("Date", $('#SelectedDate').val());
+                formData1.append("Shift", $('#Shift option:selected').attr('id'));
+                formData1.append("Lane", $('#lane option:selected').val());
+                formData1.append("Payment", $('#Payment option:selected').val());
+                formData1.append("Journey", $('#Journey option:selected').val());
+                formData1.append("TC", $('#TC option:selected').val());
+                formData1.append("operatorclass", $('#operatorclass option:selected').val());
+                formData1.append("AVC", $('#AVC option:selected').val());
+                formData1.append("filter", $('#filter option:selected').val());
+                formData1.append("TransactionID", TransactionId);
+                formData1.append("VehNumber", VehNumber);
+                formData1.append("BankId", BankId);
+                formData1.append("FromDate", $('#FromDate').val());
+                formData1.append("ToDate", $('#ToDate').val());
+                formData1.append("TagId", TagId);
+                formData1.append("FromTime", $('#FromTime').val());
+                formData1.append("ToTime", $('#ToTime').val());
+                formData1.append("PageNumber", pageNumber);
+                formData1.append("PageSize", pageSize);
+                $.ajax({
+                    url: '/IMS/UserDatalist',
+                    type: "post",
+                    contentType: false,
+                    processData: false,
+                    dataType: "json",
+                    data: formData1,
+                    success: function (deta) {
+                        try {
+                            var data = deta.Data;
+                            var PendTran = deta.TotalCount;
+                            var count = parseInt(data.length);
+                            table.clear();
+                            if (count > 0) {
+                                data.forEach(function (rowData) {
+                                    var date = new Date(parseInt(rowData.TDate.replace("/Date(", "").replace(")/", ""), 10));
+                                    var day = ('0' + date.getDate()).slice(-2);
+                                    var month = ('0' + (date.getMonth() + 1)).slice(-2);
+                                    var parsedDate = date.getFullYear() + "-" + (month) + "-" + (day);
+
+                                    table.row.add([
+                                        rowData.TransactionID,
+                                        rowData.Veh_type,
+                                        rowData.AVC_Class,
+                                        rowData.ResponceClass,
+                                        rowData.LaneNumber,
+                                        rowData.User_id,
+                                        parsedDate, // Add parsedDate here
+                                        rowData.TTime,
+                                        rowData.MethodOfPay,
+                                        rowData.JourneyType,
+                                        rowData.VehicleNumber,
+                                        rowData.Fare,
+                                        rowData.OverLoadedFare,
+                                        rowData.PenaltyFare,
+                                        rowData.Shift,
+                                        rowData.TCAxles,
+                                        rowData.TransactionDescription,
+                                        rowData.TagID,
+                                        rowData.OverrideReason,
+                                        rowData.OperationType,
+                                        rowData.OverrideClass,
+                                        rowData.localtag,
+                                        rowData.PermisibleWeight,
+                                        rowData.WIMweight,
+                                        rowData.StaticWimWeight,
+                                        rowData.FSValidatorID,
+                                        rowData.FSValidation,
+                                        rowData.SSValidatorID,
+                                        rowData.SSValidation
+                                    ]);
+                                });
+                                table.draw();
+                            }
+                            else {
+                                alert("No record Found");
+                            }
+                        }
+                        catch (error) {
+                            console.error("Error:", error);
+                            alert("An error occurred. Please check the console for details.");
+                        }
+                        $('#pending_Transaction').text(PendTran);
+                        $('#tbl_details tbody tr:first').find("td:first").click();
+                        var veh = $('#tbl_details tbody tr:first').find("td:nth-child(2)").text();
+                        var jouney = $('#tbl_details tbody tr:first').find("td:nth-child(10)").text();
+                        var payment = $('#tbl_details tbody tr:first').find("td:nth-child(9)").text();
+                        var fare = $('#tbl_details tbody tr:first').find("td:nth-child(12)").text();
+                        var avc = $('#tbl_details tbody tr:first').find("td:nth-child(3)").text();
+                        overrideset(jouney, payment, fare, avc);
+                    },
+                    error: function (xhr, status, error) {
+                        console.error("AJAX Error:", error);
+                        console.error("Status:", status);
+                        console.error("Response:", xhr.responseText);
+                        alert("An error occurred. Please check the console for details.");
+                    }
+                });
+            }
+            $('#btnSearch').on('click', function () {
+                // Call the loadData function with default pagination parameters
+                loadData(1, 50); // Load first page with 10 records
+            });
+
+            $(document).ready(function () {
+                $('#change_radio').change(function () {
+                    selected_value = $("input[name='media']:checked").val();
+                    if (selected_value == "Incident_video") {
+                        $('#front_video').removeClass('hidden');
+                        $('#back_video').addClass('hidden');
+                        $('#back_image').addClass('hidden');
+                        $('#front_image').addClass('hidden');
+                        $('#Id_Image').addClass('hidden');
+                        $('#sid_image').addClass('hidden');
+                        $('#avc_image').addClass('hidden');
+                    }
+                    else if (selected_value == "incident_image") {
+                        $('#front_image').removeClass('hidden');
+                        $('#back_video').addClass('hidden');
+                        $('#back_image').addClass('hidden');
+                        $('#front_video').addClass('hidden');
+                        $('#Id_Image').addClass('hidden');
+                        $('#sid_image').addClass('hidden');
+                        $('#stwim_image').addClass('hidden');
+                        $('#avc_image').addClass('hidden');
+                    }
+                    else if (selected_value == "back_image") {
+                        $('#back_image').removeClass('hidden');
+                        $('#back_video').addClass('hidden');
+                        $('#front_image').addClass('hidden');
+                        $('#front_video').addClass('hidden');
+                        $('#Id_Image').addClass('hidden');
+                        $('#sid_image').addClass('hidden');
+                        $('#stwim_image').addClass('hidden');
+                        $('#avc_image').addClass('hidden');
+                    }
+                    else if (selected_value == "avc_video") {
+                        $('#back_video').removeClass('hidden');
+                        $('#back_image').addClass('hidden');
+                        $('#front_image').addClass('hidden');
+                        $('#front_video').addClass('hidden');
+                        $('#Id_Image').addClass('hidden');
+                        $('#sid_image').addClass('hidden');
+                        $('#stwim_image').addClass('hidden');
+                        $('#avc_image').addClass('hidden');
+                    }
+                    else if (selected_value == "Id_Image") {
+                        $('#Id_Image').removeClass('hidden');
+                        $('#back_image').addClass('hidden');
+                        $('#back_video').addClass('hidden');
+                        $('#front_image').addClass('hidden');
+                        $('#front_video').addClass('hidden');
+                        $('#sid_image').addClass('hidden');
+                        $('#stwim_image').addClass('hidden');
+                        $('#avc_image').addClass('hidden');
+                    }
+                    else if (selected_value == "SId_image") {
+                        $('#sid_image').removeClass('hidden');
+                        $('#stwim_image').addClass('hidden');
+                        $('#Id_Image').addClass('hidden');
+                        $('#back_image').addClass('hidden');
+                        $('#back_video').addClass('hidden');
+                        $('#front_image').addClass('hidden');
+                        $('#front_video').addClass('hidden');
+                        $('#avc_image').addClass('hidden');
+                    }
+                    else if (selected_value == "stwim_image") {
+                        $('#stwim_image').removeClass('hidden');
+                        $('#sid_image').addClass('hidden');
+                        $('#Id_Image').addClass('hidden');
+                        $('#back_image').addClass('hidden');
+                        $('#back_video').addClass('hidden');
+                        $('#front_image').addClass('hidden');
+                        $('#front_video').addClass('hidden');
+                        $('#avc_image').addClass('hidden');
+                    }
+                    else if (selected_value == 'avc_image') {
+                        $('#avc_image').removeClass('hidden');
+                        $('#stwim_image').addClass('hidden');
+                        $('#sid_image').addClass('hidden');
+                        $('#Id_Image').addClass('hidden');
+                        $('#back_image').addClass('hidden');
+                        $('#back_video').addClass('hidden');
+                        $('#front_image').addClass('hidden');
+                        $('#front_video').addClass('hidden');
+                    }
+                });
+            });
+            var rowcno;
+            $(document).keydown(function (e) {
+                $("#tbl_details td").removeClass("highlight");
+                if (rowcno < 1) {
+                    var cell = $("#tbl_details").find('tr:eq(' + 1 + ') td');
+                    cell.addClass('highlight');
+                    cell.click();
+                }
+                if (e.which == 38) {
+                    rowcno = parseInt(rowcno) - 1;
+                    var cell = $("#tbl_details").find('tr:eq(' + rowcno + ') td');
+                    cell.addClass('highlight');
+                    cell.click();
+                } else if (e.which == 40) {
+                    rowcno = parseInt(rowcno) + 1;
+                    var cell = $("#tbl_details").find('tr:eq(' + rowcno + ') td');
+                    cell.addClass('highlight');
+                    cell.click();
+                }
+                $(".divtable").scrollTop(rowcno.top);
+            });
+
+
+            $('#tbl_details').on("click", "td", function () {
+                rowcno = parseInt($(this).parent().index()) + 1;
+                var selected = $(this).hasClass("highlight");
+                $("#tbl_details td").removeClass("highlight");
+                if (!selected)
+                    $(this).parent('tr').find("td").addClass("highlight");
+                $('#operation_button').empty();
+                $('#operation_button').addClass('div_height').append('<h4 style="text-align:center;color:cadetblue;font-size:16px"><b>Operation Perform</b></h4>');
+                transactionID = $(this).parent("tr").find("td:first").text();
+                $('#lblTransaction').text(transactionID);
+                var date = $(this).parent("tr").find("td:nth-child(7)").text();
+                var lane = $(this).parent("tr").find("td:nth-child(5)").text();
+                var opt_class = $(this).parent("tr").find("td:nth-child(1)").text();
+                payment_method = $(this).parent("tr").find("td:nth-child(9)").text();
+                JourneyType = $(this).parent("tr").find("td:nth-child(10)").text();
+                overloadamount = $(this).parent("tr").find("td:nth-child(13)").text();
+                penaltyamount = $(this).parent("tr").find("td:nth-child(14)").text();
+                vehiclefare = $(this).parent("tr").find("td:nth-child(12)").text();
+                vehtypeauto = $(this).parent("tr").find("td:nth-child(2)").text();
+                avc_class = $(this).parent("tr").find("td:nth-child(3)").text();
+                jou = $(this).parent("tr").find("td:nth-child(10)").text();
+                localtag = $(this).parent("tr").find("td:nth-child(22)").text();
+                ResponceClass = $(this).parent("tr").find("td:nth-child(4)").text();
+                TransactionDescription = $(this).parent("tr").find("td:nth-child(17)").text();
+                vehicleno = $(this).parent("tr").find("td:nth-child(11)").text();
+                overrideset(jou, payment_method, vehiclefare, avc_class);
+                filtertext = $('#filter option:selected').val();
+                $('#lblVehicleNo').text(vehicleno);
+                if (filtertext == "Reviewed Pending" || filtertext == "ETC Transaction" || filtertext == "PendingManualTransaction") {
+                    if (payment_method == 'CASH' || payment_method == 'CC' || payment_method == 'DC' || payment_method == 'Paytm' || payment_method == 'UPI' || payment_method == 'NSV' || ((payment_method == 'NA' || payment_method == '') && JourneyType == "ET")) {
+                        var btnid = 0;
+                        var opr_btn = ['Operator Correct', 'AVC Class Correct', 'Operator Responsible'];
+                        for (var i = 0; i < opr_btn.length; i++) {
+                            var btn = $('<button id="btn_' + btnid + '" onclick ="btn_operation(this.id)" value="' + opr_btn[i] + '">' + opr_btn[i] + '</button>').addClass('btn btn-primary btn-block Operation-button Operation-button2');
+                            $('#operation_button').append(btn);
+                            btnid++;
+                        }
+                    }
+                    else if (payment_method == 'Exempt') {
+                        var btnid = 0;
+                        if (opt_class == "Tractor") {
+                            var opr_btn = ['Operator Correct', 'AVC Class Correct', 'Operator Responsible', 'Exempt Denied'];
+                        }
+                        else if (TransactionDescription == "ETC-EXEMPT By Get Status") {
+                            var opr_btn = ['Exempt Denied', 'VehicleCorrect', 'UpdateVehicle'];
+                        }
+                        else {
+
+                            var opr_btn = ['Operator Correct', 'Exempt Denied', 'Class Correct'];
+                        }
+
+                        for (var i = 0; i < opr_btn.length; i++) {
+                            var btn = $('<button id="btn_' + btnid + '" onclick ="btn_operation(this.id)" value="' + opr_btn[i] + '">' + opr_btn[i] + '</button>').addClass('btn btn-primary btn-block Operation-button Operation-button2');
+                            $('#operation_button').append(btn);
+                            btnid++;
+                        }
+                    }
+                    else if (payment_method == 'Violation') {
+                        var btnid = 0;
+                        var opr_btn = ['Vehicle Run Through', 'Operator Responsible', 'Non Tollable Vehicle', 'SystemViolation'];
+                        for (var i = 0; i < opr_btn.length; i++) {
+                            var btn = $('<button id="btn_' + btnid + '" onclick ="btn_operation(this.id)" value="' + opr_btn[i] + '">' + opr_btn[i] + '</button>').addClass('btn btn-primary btn-block Operation-button Operation-button2');
+                            $('#operation_button').append(btn);
+                            btnid++;
+                        }
+                        //if (avc_class == "" || avc_class == "NA") {
+                        //    var opr_btn = ['Vehicle Run Through', 'Operator Responsible', 'SVC Class Correct', 'Class Correct', 'SystemViolation'];
+                        //    for (var i = 0; i < opr_btn.length; i++) {
+                        //        var btn = $('<button id="btn_' + btnid + '" onclick ="btn_operation(this.id)" value="' + opr_btn[i] + '">' + opr_btn[i] + '</button>').addClass('btn btn-primary btn-block Operation-button Operation-button2');
+                        //        $('#operation_button').append(btn);
+                        //        btnid++;
+                        //    }
+                        //}
+                        //else {
+                        //    var opr_btn = ['Vehicle Run Through', 'Operator Responsible', 'Violation', 'SVC Class Correct', 'SystemViolation'];
+                        //    for (var i = 0; i < opr_btn.length; i++) {
+                        //        var btn = $('<button id="btn_' + btnid + '" onclick ="btn_operation(this.id)" value="' + opr_btn[i] + '">' + opr_btn[i] + '</button>').addClass('btn btn-primary btn-block Operation-button Operation-button2');
+                        //        $('#operation_button').append(btn);
+                        //        btnid++;
+                        //    }
+                        //}
+
+                    }
+                    else if (payment_method == 'Fleet') {
+                        var btnid = 0;
+                        if (avc_class == "" || avc_class == "NA") {
+                            var opr_btn = ['Vehicle Run Through', 'Operator Responsible', 'SVC Class Correct', 'Class Correct'];
+                            for (var i = 0; i < opr_btn.length; i++) {
+                                var btn = $('<button id="btn_' + btnid + '" onclick ="btn_operation(this.id)" value="' + opr_btn[i] + '">' + opr_btn[i] + '</button>').addClass('btn btn-primary btn-block Operation-button Operation-button2');
+                                $('#operation_button').append(btn);
+                                btnid++;
+                            }
+                        }
+                        else {
+                            var opr_btn = ['Fleet', 'Vehicle Run Through', 'Operator Responsible', 'SVC Class Correct'];
+                            for (var i = 0; i < opr_btn.length; i++) {
+                                var btn = $('<button id="btn_' + btnid + '" onclick ="btn_operation(this.id)" value="' + opr_btn[i] + '">' + opr_btn[i] + '</button>').addClass('btn btn-primary btn-block Operation-button Operation-button2');
+                                $('#operation_button').append(btn);
+                                btnid++;
+                            }
+                        }
+
+                    }
+                    else if (payment_method == 'ETC' && filtertext != "PendingManualTransaction") {
+                        var btnid = 0;
+                        var opr_btn = ['Mapper Correct', 'AVC Class Correct', 'Over Ride', 'Class Correct'];
+                        for (var i = 0; i < opr_btn.length; i++) {
+                            var btn = $('<button id="btn_' + btnid + '" onclick ="btn_operation(this.id)" value="' + opr_btn[i] + '">' + opr_btn[i] + '</button>').addClass('btn btn-primary btn-block Operation-button Operation-button2');
+                            $('#operation_button').append(btn);
+                            btnid++;
+                        }
+                    }
+                    else if (payment_method == 'ETC' && filtertext == "PendingManualTransaction") {
+                        var btnid = 0;
+                        var opr_btn = ['TransactionUpload', 'TransactionCancel'];
+                        for (var i = 0; i < opr_btn.length; i++) {
+                            var btn = $('<button id="btn_' + btnid + '" onclick ="btn_operation(this.id)" value="' + opr_btn[i] + '">' + opr_btn[i] + '</button>').addClass('btn btn-primary btn-block Operation-button Operation-button2');
+                            $('#operation_button').append(btn);
+                            btnid++;
+                        }
+                    }
+                    else if (payment_method == "SC") {
+                        var btnid = 0;
+                        var opr_btn = ['Operator Correct'];
+                        for (var i = 0; i < opr_btn.length; i++) {
+                            var btn = $('<button id="btn_' + btnid + '" onclick ="btn_operation(this.id)" value="' + opr_btn[i] + '">' + opr_btn[i] + '</button>').addClass('btn btn-primary btn-block Operation-button Operation-button2');
+                            $('#operation_button').append(btn);
+                            btnid++;
+                        }
+                    }
+                }
+                else if (filtertext == "StaticWim") {
+                    var btnid = 0;
+                    var opr_btn = ['StaticAccept', 'RefundDeny'];
+                    for (var i = 0; i < opr_btn.length; i++) {
+                        // alert(opr_btn[i]);
+                        var btn = $('<button id="btn_' + btnid + '" onclick ="btn_operation(this.id)" value="' + opr_btn[i] + '">' + opr_btn[i] + '</button>').addClass('btn btn-primary btn-block Operation-button Operation-button2');
+                        $('#operation_button').append(btn);
+                        btnid++;
+                    }
+                }
+                else if (filtertext == "Search") {
+                    var btnid = 0;
+                    var opr_btn = ['Cancel Transaction', 'Remove Overload'];
+                    for (var i = 0; i < opr_btn.length; i++) {
+                        var btn = $('<button id="btn_' + btnid + '" onclick ="btn_operation(this.id)" value="' + opr_btn[i] + '">' + opr_btn[i] + '</button>').addClass('btn btn-primary btn-block Operation-button Operation-button2');
+                        $('#operation_button').append(btn);
+                        btnid++;
+                    }
+                }
+                else if (filtertext == "Local Pass Transaction") {
+                    var btnid = 0;
+                    var opr_btn = ['Save Comment'];
+                    for (var i = 0; i < opr_btn.length; i++) {
+                        var btn = $('<button id="btn_' + btnid + '" onclick ="btn_operation(this.id)" value="' + opr_btn[i] + '">' + opr_btn[i] + '</button>').addClass('btn btn-primary btn-block Operation-button Operation-button2');
+                        $('#operation_button').append(btn);
+                        btnid++;
+                    }
+                }
+                else if (filtertext == "Get Status Transactions") {
+                    var btnid = 0;
+                    var opr_btn = ['Exempt Denied', 'VehicleNoCorrect', 'UpdateVehicleNo'];
+                    for (var i = 0; i < opr_btn.length; i++) {
+                        var btn = $('<button id="btn_' + btnid + '" onclick ="btn_operation(this.id)" value="' + opr_btn[i] + '">' + opr_btn[i] + '</button>').addClass('btn btn-primary btn-block Operation-button Operation-button2');
+                        $('#operation_button').append(btn);
+                        btnid++;
+                    }
+                }
+
+
+                var formData2 = new FormData();
+                formData2.append("TransactionID", transactionID);
+                formData2.append("Date", date);
+                formData2.append("Lane", lane);
+                formData2.append("PaymentMethod", payment_method);
+                $.ajax({
+                    url: '/IMS/selectDate',
+                    type: "post",
+                    contentType: false,
+                    processData: false,
+                    dataType: "json",
+                    data: formData2,
+                    success: function (data) {
+                        if (payment_method == "Fleet" || payment_method == "Violation") {
+                            $("#Incident_video").prop("checked", true);
+                            $('#front_video').removeClass('hidden');
+                            $('#back_video').addClass('hidden');
+                            $('#back_image').addClass('hidden');
+                            $('#front_image').addClass('hidden');
+                            $('#Id_Image').addClass('hidden');
+                            $('#sid_image').addClass('hidden');
+                            $('#stwim_image').addClass('hidden');
+                            $('#avc_image').addClass('hidden');
+                        }
+                        else {
+                            $("#incident_image").prop("checked", true);
+                            $('#front_image').removeClass('hidden');
+                            $('#back_video').addClass('hidden');
+                            $('#back_image').addClass('hidden');
+                            $('#front_video').addClass('hidden');
+                            $('#Id_Image').addClass('hidden');
+                            $('#sid_image').addClass('hidden');
+                            $('#stwim_image').addClass('hidden');
+                            $('#avc_image').addClass('hidden');
+                        }
+                        $.each(data, function (key, values) {
+                            if (values.media_name == "Back_Video") {
+                                if (values.media_string == "Not_Found") {
+                                    $('#back_video').attr("src", "/Content/Images/download.jpg").attr("title", "sometitle");
+                                }
+                                else {
+                                    $('#back_video').attr('src', "data:video/mp4;base64," + values.media_string);
+                                }
+                            }
+                            if (values.media_name == "Back_Image") {
+                                if (values.media_string_AVC == "Not_Found") {
+                                    $('#back_image').attr('src', "/Content/Images/download.jpg");
+                                }
+                                else {
+                                    $('#back_image').attr('src', "data:image/jpeg;base64," + values.media_string);
+                                }
+
+                            }
+                            if (values.media_name_AVC == "AVC_Image") {
+                                if (values.media_string_AVC == "Not_Found") {
+                                    $('#avc_image').attr('src', "/Content/Images/download.jpg");
+                                }
+                                else {
+                                    $('#avc_image').attr('src', "data:image/jpeg;base64," + values.media_string_AVC);
+                                }
+
+                            }
+                            if (values.media_name == "Front_Video") {
+                                if (values.media_string == "Not_Found") {
+
+                                    $('#front_video').attr("src", "/Content/Images/download.jpg").attr("title", "sometitle");
+                                }
+                                else {
+                                    $('#front_video').attr('src', "data:video/mp4;base64," + values.media_string);
+                                }
+
+                            }
+                            if (values.media_name == "Front_Image") {
+                                if (values.media_string == "Not_Found") {
+                                    $('#front_image').attr('src', "/Content/Images/download.jpg");
+                                }
+                                else {
+                                    $('#front_image').attr('src', "data:image/jpeg;base64," + values.media_string);
+                                }
+                            }
+                            if (values.media_name == "Id_Image") {
+                                if (values.media_string == "Not_Found") {
+                                    $('#Id_Image').attr('src', "/Content/Images/download.jpg");
+                                }
+                                else {
+                                    $('#Id_Image').attr('src', "data:image/jpeg;base64," + values.media_string);
+                                }
+                            }
+                            if (values.media_name == "sid_image") {
+                                if (values.media_string == "Not_Found") {
+                                    $('#sid_image').attr('src', "/Content/Images/download.jpg");
+                                }
+                                else {
+                                    $('#sid_image').attr('src', "data:image/png;base64," + values.media_string);
+                                }
+                            }
+                            if (values.media_name == "stwim_image") {
+                                if (values.media_string == "Not_Found") {
+                                    $('#stwim_image').attr('src', "/images/download.jpg");
+                                }
+                                else {
+                                    $('#stwim_image').attr('src', "data:image/png;base64," + values.media_string);
+                                }
+                            }
+                            if (values.media_name == "Profiler_Image") {
+                                if (values.media_string == "Not_Found") {
+                                    //$('#profiler_image').attr('src', "/Content/Images/download.jpg");
+                                }
+                                else {
+                                    //   alert("frontimage");
+                                    //$('#profiler_image').attr('src', "data:image/png;base64," + values.media_string);
+                                }
+                            }
+                        });
+
+                    },
+                    error: function (data) {
+                        //alert("error on click data");
+                    }
+                });
+            });
+
+        });
+
+
+
+        function overrideset(jou, pay, amt, avc) {
+            var formoverride = new FormData();
+            if (jou == "") {
+                jou = 'SJ';
+            }
+            $('#overridejourney').empty().append('<option>' + '' + '</option>', '<option>' + jou + '</option>');
+            formoverride.append("jou", jou);
+            formoverride.append("pay", pay);
+            formoverride.append("amt", amt);
+            formoverride.append("avc", avc);
+            $.ajax({
+                url: '/IMS/getoverridedetails',
+                type: "post",
+                contentType: false,
+                processData: false,
+                dataType: "json",
+                data: formoverride,
+                success: function (data) {
+                    var tr, i;
+                    $('#overridevehicle').empty();
+                    $('#overridevehicle').append('<option>' + '' + '</option>');
+                    for (i = 0; i < data.length; i++) {
+                        $('#overridevehicle').append('<option>' + data[i].ShortDesc + '</option>');
+                    }
+                },
+                error: function (data) {
+                    alert("error in override class");
+                }
+            });
+
+        }
+
+        function operationsend() {
+            var formdata3 = new FormData();
+            formdata3.append("TransactionID", transactionID);
+            formdata3.append("Operation", operation_name);
+            formdata3.append("OverLoadAmount", overloadamount);
+            formdata3.append("PenaltyAmount", penaltyamount);
+            formdata3.append("Reason", $('#reason').val());
+            formdata3.append("Vehiclefare", vehiclefare);
+            formdata3.append("Ovr_veh_name", $('#overridevehicle option:selected').val());
+            formdata3.append("Ovr_jou_name", $('#overridejourney option:selected').val());
+            formdata3.append("payment_method", payment_method);
+            formdata3.append("Veh_Class", vehtypeauto);
+            formdata3.append("Journey_type", jou);
+            formdata3.append("AVC_class", avc_class);
+            formdata3.append("LocalTag", localtag);
+            formdata3.append("ResponceClass", ResponceClass);
+            formdata3.append("vehicleno", vehicleno);
+            $.ajax({
+                url: '/IMS/update_operation',
+                type: "post",
+                contentType: false,
+                processData: false,
+                dataType: "json",
+                data: formdata3,
+                success: function (data) {
+                    var countno = parseFloat(data);
+                    if (countno == 1) {
+                        $('#message_oper').text("Operation Done");
+                        $('#reason').val("");
+                        $('#btnSearch').click();
+                    }
+                    else if (countno == 5) {
+                        alert("this transaction has already cancel.");
+                    }
+                    else if (countno == 6) {
+                        alert("please Validate first");
+                    }
+                    else if (countno == 7) {
+                        alert("Transaction cancel Successfully Done.");
+                    }
+                    else if (countno == 9) {
+                        alert("Cashup done for TC so you can't cancel this Transaction.");
+                    }
+                    else if (countno == 12) {
+                        alert("Overload Amount Remove Successfully Done.");
+                        $('#message_oper').text("Operation Done");
+                        $('#reason').val("");
+                        $('#btnSearch').click();
+                    }
+                    else if (countno == 11) {
+                        alert("Cashup done for TC so you can't Remove Overload.");
+                    }
+                    else if (countno == 0) {
+                        alert("some error in operation perform.");
+                    }
+                    else if (countno == 13) {
+                        alert("Please Select higher Class.");
+                    }
+                    else {
+                        $('#message_oper').text("Operation Not Updated");
+                    }
+
+                },
+                error: function (data) {
+                    alert("error in operation perform");
+                }
+            });
+        }
+        function btn_operation(id) {
+            operation_name = document.getElementById(id).value;
+            if (payment_method == "Violation") {
+                if (operation_name == "Operator Responsible" || operation_name == "Vehicle Run Through") {
+                    if ($("#overridevehicle").val() == "") {
+                        alert("Please Select Override Vehicle Class");
+                        $("#overridevehicle").focus();
+                        return false;
+                    }
+                    else {
+                        vehicleno = prompt("Please Enter Vehicleno.");
+                        if (vehicleno == null || vehicleno == "") {
+                            vehicleno = "NA";
+                        }
+                        operationsend();
+                    }
+                }
+                else {
+                    operationsend();
+                }
+            }
+            else {
+                if (operation_name == "SVC Class Correct" || operation_name == "Operator Responsible" || operation_name == "Exempt Denied" || operation_name == "Tag Correct" || operation_name == "Over Ride" || operation_name == "Class Correct" || operation_name == "Vehicle Run Through") {
+                    if ($("#overridevehicle").val() == "") {
+                        alert("Please Select Override Vehicle Class");
+                        $("#overridevehicle").focus();
+                        return false;
+                    }
+                    else if ($("#overridejourney").val() == "") {
+                        alert("Please Select Override Journey");
+                        $("#overridejourney").focus();
+                        return false;
+                    }
+                    else {
+                        operationsend();
+                    }
+                }
+                if (operation_name == "UpdateVehicleNo") {
+                    if ($("#reason").val() == "") {
+                        alert("Please Enter The Vehicle Number in Comment Box.");
+                        $("#reason").focus();
+                        return false;
+                    }
+                    else {
+                        operationsend();
+                    }
+                }
+
+                else {
+                    operationsend();
+                }
+            }
+        }
+
+        $(document).ready(function () {
+            $('#btnrefresh').click(function () {
+                location.reload(true);
+            });
+        });
+
+        $('#back_image').click(function () {
+            var URL = $.myURL("index", $(this).attr("href"));
+            window.open(URL, '_blank', '', '');
+        });
+
+    </script>
+
+    @if (ViewBag.Message != null)
+    {
+        <script type="text/javascript">
+            $(function () {
+                alert("@ViewBag.Message");
+            });
+        </script>
+    }
+
+    <style>
+        /* Add some padding on document's body to prevent the content
+        to go underneath the header and footer */
+        body {
+            padding-top: 60px;
+            padding-bottom: 40px;
+        }
+
+        .body {
+            background-color: white;
+        }
+
+        .select {
+            margin: 5px 0px;
+        }
+
+        .flabel {
+            margin: 10px 0px;
+        }
+
+        .fixed-header {
+            width: 100%;
+            position: fixed;
+            background: #333;
+            padding: 10px 0;
+            background-color: darkcyan;
+        }
+
+        .topleft {
+            width: 4%;
+            background-color: white;
+            padding: 0px 18px 6px 2px;
+            position: absolute;
+            margin-top: -9px;
+        }
+
+        .fixed-header {
+            top: 0;
+            left: 0;
+            padding-bottom: 50px;
+        }
+
+        nav a {
+            color: #fff;
+            text-decoration: none;
+            display: inline-block;
+        }
+
+        .container p {
+            line-height: 180px; /* Create scrollbar to test positioning */
+        }
+
+        .select {
+            margin: 2px 0px;
+        }
+
+        .lable {
+            margin-top: 15px;
+        }
+
+        .btn-filter {
+            height: 40px;
+        }
+
+        .div_height {
+            height: 401px;
+        }
+
+        .Operation-button2 {
+            margin-bottom: 23px;
+            height: 50px;
+            font-size: 16px;
+        }
+
+        /* Center-align pagination controls */
+        .dataTables_wrapper .dataTables_paginate {
+            text-align: center;
+        }
+
+            /* Style pagination controls */
+            .dataTables_wrapper .dataTables_paginate .paginate_button {
+                display: inline-block;
+                padding: 5px 10px;
+                margin: 0 5px;
+                border: 1px solid #ccc;
+                border-radius: 4px;
+                background-color: #f8f9fa;
+                color: #333;
+                cursor: pointer;
+            }
+
+                .dataTables_wrapper .dataTables_paginate .paginate_button.current {
+                    background-color: #007bff;
+                    color: #fff;
+                    border-color: #007bff;
+                }
+
+                .dataTables_wrapper .dataTables_paginate .paginate_button:hover {
+                    background-color: #e9ecef;
+                    color: #333;
+                    border-color: #adb5bd;
+                }
+
+        /* Hide "Show [number] entries" dropdown */
+        .dataTables_wrapper .dataTables_length {
+            display: none;
+        }
+
+        /* Style search input */
+        .dataTables_wrapper .dataTables_filter input {
+            padding: 5px;
+            border: 1px solid #ccc;
+            border-radius: 4px;
+            background-color: #f8f9fa;
+            color: #333;
+            float: right; /* Align to the right */
+        }
+    </style>
+
+    <div class="fixed-header">
+        <div class="container-fluid">
+            <nav>
+                <b>
+                    <img src="~/Content/Images/CompanyLogo.png" alt="Ims_Module" class="topleft" height="100%" width="200px">
+                </b>
+                <span style="position:absolute;left:5%;top:25%;font-size:25px;color:white;">CUBE HIGHWAYS </span>
+                <span style="position:absolute;right:45%;font-size:27px;color:orange;"><b>IMS MODULE</b></span>
+
+                <div style="right:10px;position:absolute;">
+                    @if (@Session["UserId"] == null)
+                    {
+                        Response.Redirect("/Home/Login");
+                    }
+                    @using (Html.BeginForm("Logout", "Home", FormMethod.Post))
+                    {
+                        <label id="username" class="=form-control btn" style="color:white; font-size:20px;padding-right:20px;">@Session["LoginId"]</label>
+                        <button id="Logout" class="btn "><span style="color:cadetblue;"><b><i class="bi bi-box-arrow-right"></i> LogOut</b></span></button>
+                    }
+                </div>
+            </nav>
+        </div>
+    </div>
+    <div class="container-fluid">
+        <div class="row">
+            <div class="col-md-3" style="border-style:inset;background-color:white; font-size:17.5px;">
+                <h4 style="text-align:center;color:cadetblue;font-size:16px"><b>Filter Options</b></h4>
+                <div id="dis_filter">
+                    @*Shift Date*@
+                    <div class="row">
+                        <div class="col-sm-5">
+                            <label>Shift Date</label>
+                        </div>
+                        <div class="col-sm-6 sizefix" style="margin-bottom:5px">
+                            @Html.TextBox("SelectedDate", "", new { @class = "form-control", @readonly = "readonly", style = "cursor:pointer;font-weight:bolder;" })
+                        </div>
+                    </div>
+                    @*Shift*@
+                    <div class="row">
+                        <div class="col-sm-5">
+                            <label class="flabel">Shift</label>
+                        </div>
+                        <div class="col-sm-6">
+                            <select id="Shift" class="select form-control" style="font-weight:bolder;">
+                                <option id="0">All</option>
+                                @foreach (DataRow row in Model.Tables[3].Rows)
+                                {
+                                    <option id="@row["ShiftId"]">@row["ShortDesc"]</option>
+                                }
+                            </select>
+                        </div>
+                    </div>
+
+                    @*Lane*@
+                    <div class="row">
+                        <div class="col-sm-5">
+                            <label class="flabel">Lane</label>
+                        </div>
+                        <div class="col-sm-6">
+                            <select id="lane" class="select form-control" style="font-weight:bolder;">
+                                <option id="0">All</option>
+                                @foreach (DataRow row in Model.Tables[6].Rows)
+                                {
+                                    <option id="@row["ID"]">@row["SystemId"]</option>
+                                }
+                            </select>
+                        </div>
+                    </div>
+
+                    @*Payment Method*@
+                    <div class="row">
+                        <div class="col-sm-5">
+                            <label class="flabel">Payment Method</label>
+                        </div>
+                        <div class="col-sm-6">
+                            <select id="Payment" class="select form-control" style="font-weight:bolder;">
+                                <option id="0">All</option>
+                                @foreach (DataRow row in Model.Tables[1].Rows)
+                                {
+                                    <option id="@row["PaymentId"]">@row["ShortDesc"]</option>
+                                }
+                                @foreach (DataRow row in Model.Tables[8].Rows)
+                                {
+                                    <option>@row["Exempt_string"]</option>
+                                }
+
+                            </select>
+                        </div>
+                    </div>
+
+                    @*Journey Type*@
+                    <div class="row">
+                        <div class="col-sm-5">
+                            <label class="flabel">Journey Type</label>
+                        </div>
+                        <div class="col-sm-6">
+                            <select id="Journey" class="select form-control" style="font-weight:bolder;">
+                                <option id="0">All</option>
+                                @foreach (DataRow row in Model.Tables[0].Rows)
+                                {
+                                    <option id="@row["FareId"]">@row["ShortDesc"]</option>
+                                }
+                            </select>
+                        </div>
+                    </div>
+
+                    @*TC Id*@
+                    <div class="row">
+                        <div class="col-sm-5">
+                            <label class="flabel">TC Id</label>
+                        </div>
+                        <div class="col-sm-6">
+                            <select id="TC" class="select form-control" style="font-weight:bolder;">
+                                <option value="All">All</option>
+
+                            </select>
+                        </div>
+                    </div>
+
+                    @*Operator Class*@
+                    <div class="row">
+                        <div class="col-sm-5">
+                            <label class="flabel">Operator Class</label>
+                        </div>
+                        <div class="col-sm-6">
+                            <select id="operatorclass" class="select form-control" style="font-weight:bolder;">
+                                <option value="All">All</option>
+                                @foreach (DataRow row in Model.Tables[4].Rows)
+                                {
+
+                                    <option id="@row["VehicleClassId"]">@row["ShortDesc"]</option>
+                                }
+                            </select>
+                        </div>
+                    </div>
+
+                    @*AVC Class*@
+                    <div class="row">
+                        <div class="col-sm-5">
+                            <label class="flabel">AVC Class</label>
+                        </div>
+                        <div class="col-sm-6">
+                            <select id="AVC" class="select form-control" style="font-weight:bolder;">
+                                <option value="All">All</option>
+                                @foreach (DataRow row in Model.Tables[4].Rows)
+                                {
+                                    <option id="@row["VehicleClassId"]">@row["ShortDesc"]</option>
+                                }
+                            </select>
+                        </div>
+                    </div>
+
+                    @*Filter Option*@
+                    <div class="row">
+                        <div class="col-sm-5">
+                            <label class="flabel">Filter Option</label>
+                        </div>
+                        <div class="col-sm-6">
+                            @{
+                                string groupId = Session["GroupId"]?.ToString(); // Use null-conditional operator
+                            }
+
+                            <select id="filter" class="select form-control" style="font-weight: bolder;">
+                                <option value="Reviewed Pending">Reviewed Pending</option>
+                                <option value="Reviewed">Reviewed</option>
+                                <option value="ETC Transaction">ETC Transaction</option>
+                                <option value="Search">Search</option>
+                                <option value="OverLoad Transaction">OverLoad Transaction</option>
+                                <option value="Cancel">Cancel Transaction</option>
+                                <option value="StaticWim"> StaticWim Transaction</option>
+                                <option value="AVC Class NA"> AVC Class NA</option>
+                                <option value="Discrepancy Transaction"> Discrepancy Transaction</option>
+                                @if (!string.IsNullOrEmpty(groupId) && (groupId == "1" || groupId=="5"))
+                                {
+                                    <option value="Local Pass Transaction"> Local Pass Transaction</option>
+                                }
+                                @if (!string.IsNullOrEmpty(groupId) && (groupId == "3" || groupId=="5"))
+                                {
+                                    <option value="Get Status Transactions"> Pending Get Status Transactions</option>
+                                }
+                                </select>
+                        </div>
+                    </div>
+
+                </div>
+
+
+                @*Divider*@
+                <div class="row">
+                    <hr class="solid">
+                </div>
+
+                @*TransactionId And Vehicle Number Search*@
+                <div class="row" id="search_div">
+                    <div class="col-sm-6">
+                        <span class="elementsize">
+                            <input type="checkbox" name="check_vehicle" id="chk_vehicle_num" value="1"><label>Vehicle Number</label>
+                        </span>
+                        <br />
+                        <span class="elementsize">
+                            <input type="checkbox" name="check_vehicle" id="chk_transaction_id" value="1"><label>Transaction Id</label>
+                        </span>
+                        <br />
+                        <span class="elementsize">
+                            <input type="checkbox" name="check_vehicle" id="chk_Bank_id" value="1"><label>Bank Id</label>
+                        </span>
+                        <br />
+                        <span class="elementsize">
+                            <input type="checkbox" name="check_vehicle" id="chk_tagId" value="1"><label>TagId</label>
+                        </span>
+                        <br /><br />
+                    </div>
+
+                    <div class="col-sm-6 sizefix">
+                        <input type="text" name="checkitem" id="chk_text" class="sizetext form-control" style="font-weight:bolder;" />
+                    </div>
+                </div>
+
+                @*Date Search Filter*@
+                <div class="row" id="DateSearch_div">
+                    <div class="col-sm-4">
+                        <label>From Date & Time</label>
+                    </div>
+                    <div class="col-sm-6 sizefix" style="margin-bottom:5px">
+                        <div class="row">
+                            <div class="col-sm-6">
+                                @Html.TextBox("FromDate", "", new { @readonly = "readonly", @class = "form-control", style = "cursor:pointer;font-weight:bolder;" })
+                            </div>
+                            <div class="col-sm-6">
+                                <input type="time" id="FromTime" class="form-control" style="cursor:pointer;font-weight:bolder;" disabled />
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-sm-4">
+                        <label>To Date & Time</label>
+                    </div>
+                    <div class="col-sm-6 sizefix" style="margin-bottom:0px">
+                        <div class="row">
+                            <div class="col-sm-6">
+                                @Html.TextBox("ToDate", "", new { @readonly = "readonly", @class = "form-control", style = "cursor:pointer;font-weight:bolder;" })
+                            </div>
+                            <div class="col-sm-6">
+                                <input type="time" id="ToTime" class="form-control" style="cursor:pointer;font-weight:bolder;" disabled />
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                @*Submit And Refresh Button*@
+                <div class="row text-center">
+                    <div class="col-sm-5">
+                        @*Button Search*@
+                        <div>
+                            <button id="btnSearch" class="btn btn-success btn-filter" style="margin:10px;padding:10px 25px;">Apply Filters</button>
+                        </div>
+                    </div>
+                    <div class="col-sm-6">
+                        @*Button Search*@
+                        <div>
+                            <button id="btnrefresh" class="btn btn-danger btn-filter" style="margin:10px;  padding:10px 25px;">Reset Filters</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-md-5" style="background-color:white;">
+                <div class="row" style="height:439px;">
+                    <div id="operation_button" class="col-md-5" style="padding-bottom:10px;border-style:inset;height:437px;">
+                        <h4 style="text-align:center;color:cadetblue;font-size:16px;height:365px"><b>Operation Perform</b></h4>
+                        @*Button Section*@
+                    </div>
+                    <div class="col-md-7" style="border-style: inset; height: 437px">
+                        <h4 style="text-align:center;color:cadetblue;font-size:16px;"><b>Override Details</b></h4>
+                        @*Override Class*@
+                        <div class="row">
+                            <div class="col-sm-5">
+                                <label style="font-weight: bolder; font-size: 16.5px;">Override Class</label>
+                            </div>
+                            <div class="col-sm-6">
+                                <select id="overridevehicle" class="select form-control" style="font-weight: bolder;">
+                                    <option></option>
+                                    @foreach (DataRow row in Model.Tables[4].Rows)
+                                    {
+                                        <option id="@row["VehicleClassId"]">@row["ShortDesc"]</option>
+                                    }
+                                </select>
+                            </div>
+                        </div>
+
+                        @*Journey Type*@
+                        <div class="row">
+                            <div class="col-sm-5">
+                                <label style="font-weight: bolder; font-size: 16.5px;">Journey Type</label>
+                            </div>
+                            <div class="col-sm-6">
+                                <select id="overridejourney" class="select form-control" style="font-weight: bolder;">
+                                    <option></option>
+                                    @foreach (DataRow row in Model.Tables[0].Rows)
+                                    {
+                                        <option id="@row["FareId"]">@row["ShortDesc"]</option>
+                                    }
+                                </select>
+                            </div>
+                        </div>
+
+                        @*Comment*@
+                        <div class="row">
+                            <div class="col-sm-5">
+                                <label style="font-weight: bolder; font-size: 16.5px; ">Comment</label>
+                            </div>
+                            <div class="col-sm-6">
+                                @*<input type="text" />*@
+                                <textarea id="reason" class="form-control" cols="10" style="padding-bottom: 25px; resize: none; min-height: 145px; font-weight: bolder;"></textarea>
+                            </div>
+                        </div>
+
+                        @*Live Details*@
+                        <div class="row">
+                            <div class="col-sm-6">
+                                <fieldset class="fieldset">
+                                    <legend><b class="fontsi">Live Details</b></legend>
+                                    <div>
+                                        <label style="font-size: 16.5px; font-weight: bolder;">
+                                            Message:
+                                        </label>
+                                        <label id="message_oper" style="font-size: 16.5px; font-weight: bolder;">
+
+                                        </label>
+                                    </div>
+
+                                    <div>
+                                        <label style="font-size: 16.5px; font-weight: bolder;">
+                                            Pending:
+                                        </label>
+                                        <label id="pending_Transaction" style="font-size: 16.5px; font-weight: bolder;">
+                                            0
+                                        </label>
+                                    </div>
+                                    <div>
+                                        <label style="font-size:16.5px; font-weight:bolder;">
+                                            Transaction Id:
+                                        </label>
+                                        <label id="lblTransaction" style="font-size: 16.5px; font-weight: bolder;">
+                                            0
+                                        </label>
+                                    </div>
+                                    @*<div>
+                                            <label style="font-size:16.5px; font-weight:bolder;">
+                                                Vehicle No:
+                                            </label>
+                                            <label id="lblVehicleNo" style="font-size: 16.5px; font-weight: bolder;">
+                                                0
+                                            </label>
+                                        </div>*@
+                                </fieldset>
+                            </div>
+                            <div class="col-sm-6" style="padding:30px 0px 0px 0px;">
+                                <div style="text-align: center; vertical-align: bottom; align-items: center; ">
+                                    <label style="font-size:25px; font-weight:bolder;">
+                                        Vehicle No:
+                                    </label><br />
+                                    <label id="lblVehicleNo" style="font-size: 30px; font-weight: bolder;">
+                                        0
+                                    </label>
+                                </div>
+                            </div>
+                        </div>
+
+                    </div>
+
+                </div>
+                @*Divider*@
+                <div class="row">
+                    <hr class="solid">
+                </div>
+                <div class="row" style="min-height: 240px; background-color: white;">
+                    <img id="profiler_image" class="imgres" @*style="display: block; margin-left: auto; margin-right: auto; width: 50%;"*@>
+                </div>
+            </div>
+
+            <div id="messageshow" class="col-md-4" style="background-color:whitesmoke;border-style:inset;font-size:18px">
+
+                @*Panel For Media*@
+                <div id="media_view" class="panel" style="height:475px ;margin-top:3%;margin-right:3%">
+                    <img id="back_image" height="460" class="imgres" />
+                    <img id="avc_image" height="460" class="imgres" />
+                    <iframe id="back_video" width="625" height="460" autoplay src="" class="imgres iframe_container" style=" position: relative;" scrolling='no' frameborder='0'></iframe>
+                    <img id="front_image" height="460" class="imgres" />
+                    <img id="sid_image" height="460" class="imgres" />
+                    <img id="stwim_image" height="460" class="imgres" />
+                    <embed type="video/webm" id="front_video" width="625" height="460" autoplay="true" src="" class="imgres iframe_container" />
+                    <img id="Id_Image" height="460" class="imgres" />
+                    <img id="not_found" height="460" class="imgres" />
+
+                </div>
+
+                @*Section Of Radio button*@
+                <div class="row">
+                    <div class="col-md-12" style="padding:40px 30px;min-height:170px;">
+
+
+                        <form id="change_radio">
+                            <div class="row">
+                                <div class="col-sm-4">
+                                    <input type="radio" id="avc_video" name="media" value="avc_video">
+                                    <label for="avc_video">AVC Video</label><br>
+                                </div>
+                                <div class="col-sm-4" style="margin-bottom:5px">
+                                    <input type="radio" id="Incident_video" name="media" value="Incident_video">
+                                    <label for="Incident_video">Incident Video</label><br>
+                                </div>
+                                <div class="col-sm-4">
+                                    <input type="radio" id="Id_Image" name="media" value="Id_Image">
+                                    <label for="Id_Image">Id Image</label><br>
+                                </div>
+                            </div>
+
+                            <div class="row">
+                                <div class="col-sm-4">
+                                    <input type="radio" id="back_image" name="media" value="back_image">
+                                    <label for="back_image">Back Image</label><br>
+                                </div>
+                                <div class="col-sm-4" style="margin-bottom:5px">
+                                    <input type="radio" id="incident_image" name="media" value="incident_image">
+                                    <label for="incident_image">Incident Image</label><br>
+                                </div>
+                                <div class="col-sm-4">
+                                    <input type="radio" id="stwim_image" name="media" value="stwim_image">
+                                    <label for="stwim_image">Static Image</label><br>
+                                </div>
+                            </div>
+
+                            <div class="row">
+                                <div class="col-sm-4" style="margin-bottom:5px">
+                                    <input type="radio" id="SId_image" name="media" value="SId_image">
+                                    <label for="SId_image">Static Id Image</label><br>
+                                </div>
+                                <div class="col-sm-4" style="margin-bottom:5px">
+                                    <input type="radio" id="avc_image" name="media" value="avc_image">
+                                    <label for="avc_image">AVC Image</label><br>
+                                </div>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="divtable">
+
+        <table id="tbl_details" class="paleBlueRows" style="background-color:lightcyan">
+            <thead>
+                <tr>
+                    <th>TransactionID</th>
+                    <th>OperatorClass</th>
+                    <th>AVC</th>
+                    <th>Mapper Class</th>
+                    <th>Lane</th>
+                    <th>UserID</th>
+                    <th>TransDate</th>
+                    <th>Time</th>
+                    <th>PaymentMethod</th>
+                    <th>JourneyType</th>
+                    <th>VehicleNumber</th>
+                    <th>Fare</th>
+                    <th>OverloadFare</th>
+                    <th>PenaltyFare</th>
+                    <th>Shift</th>
+                    <th>TCAxle</th>
+                    <th>TransactionDesc</th>
+                    <th>TagId</th>
+                    <th>Validator Comment</th>
+                    <th>Operation Type</th>
+                    <th>SVC Class</th>
+                    <th>Local Tag</th>
+                    <th>PermisibleWeight</th>
+                    <th>WIMweight</th>
+                    <th>StaticWimWeight</th>
+                    <th>FSValidatorID</th>
+                    <th>FSValidation</th>
+                    <th>SSValidatorID</th>
+                    <th>SSValidation</th>
+                </tr>
+            </thead>
+            <tbody></tbody>
+        </table>
+    </div>
+    <script src="~/Content/Scripts/Ajax_IMS.js"></script>
+    <script src="~/Content/Scripts/CloudJS_IMS.js"></script>
+    <script src="~/Content/Scripts/JSDTP_ims.js" type="text/javascript"></script>
+</body>
+</html>
+

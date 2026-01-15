@@ -1,0 +1,220 @@
+﻿.select {
+    font-family: inherit;
+    font-size: inherit;
+    line-height: inherit;
+    width: 123%;
+}
+
+.sizefix {
+    font-family: inherit;
+    font-size: inherit;
+    line-height: normal;
+}
+
+.solid {
+    background-color: cadetblue;
+    padding: 1px;
+    margin-top: 5px;
+    margin-bottom: 10px;
+}
+
+.sizetext {
+    margin-left: -29px;
+    margin-top: 13px;
+}
+
+
+.button {
+    background-color: #4CAF50; /* Green */
+    border: none;
+    color: white;
+    padding: 8px 10px;
+    text-align: center;
+    text-decoration: none;
+    display: inline-block;
+    font-size: 14px;
+    margin-left: 10%;
+    margin-top: 4%;
+    margin-bottom: 0%;
+    transition-duration: 0.4s;
+    cursor: pointer;
+}
+
+.logoutbutton {
+    background-color: #4CAF50; /* Green */
+    border: none;
+    color: white;
+    border-style: inset;
+    background-color: white;
+    padding: 5px 35px;
+    text-align: center;
+    text-decoration: none;
+    display: inline-block;
+    font-size: 16px;
+    margin-right: 10px;
+    margin-top: 4%;
+    margin-bottom: 3%;
+    transition-duration: 0.4s;
+    cursor: pointer;
+}
+
+.logoutbutton2 {
+    background-color: white;
+    color: black;
+    /*border: 2px solid #008CBA;*/
+}
+
+
+label {
+    display: inline-block;
+    margin-bottom: 3px;
+    font-weight: bold;
+    color: cadetblue;
+}
+
+.button2 {
+    background-color: white;
+    color: black;
+    border: 2px solid #008CBA;
+}
+
+    .button2:hover {
+        background-color: #008CBA;
+        color: white;
+    }
+
+.Operation-button {
+    background-color: aliceblue; /* Green */
+    border: none;
+    color: white;
+    padding: 5px 30px;
+    width: 200px;
+    text-align: center;
+    text-decoration: none;
+    display: inline-block;
+    font-size: 13px;
+    margin-bottom: 3%;
+    transition-duration: 0.4s;
+    cursor: pointer;
+}
+
+.Operation-button2 {
+    background-color: white;
+    color: black;
+    border: 2px solid #008CBA;
+}
+
+    .Operation-button2:hover {
+        background-color: #008CBA;
+        color: white;
+    }
+
+.body {
+    background-color: darkgray;
+    overflow-y: hidden !important;
+    overflow-x: hidden !important;
+}
+
+.fieldset {
+    font-size: 12px;
+    /*border: 0px solid black;*/
+    height:120px;
+    margin-top: 5px;
+    margin-bottom: 10px;
+    border-radius: 4px;
+}
+
+.fontsi {
+    font-size: 16px;
+    color: cadetblue;
+}
+
+
+/*CSS form table*/
+
+table.paleBlueRows {
+    font-family: "Times New Roman", Times, serif;
+    border: 1px solid #FFFFFF;
+    width: 100%;
+    height: auto;
+    text-align: center;
+    border-collapse: collapse;
+}
+
+/*tbody tr:hover.selected td,
+tbody tr:hover td {
+    background-color: #ffefc6;
+    cursor: pointer;
+}
+
+tbody tr.selected td {
+    background-color: #ffd659;
+}*/
+
+.highlight {
+    background-color: #E0EA4D;
+}
+
+
+    table.paleBlueRows td, table.paleBlueRows th {
+        border: 1px solid #FFFFFF;
+        padding: 3px 2px;
+    }
+    table.paleBlueRows th {
+        position: -webkit-sticky;
+        position: sticky;
+        top: 0;
+    }
+
+    table.paleBlueRows tbody td {
+        font-size: 13px;
+        font-weight:bold;   
+        cursor:pointer;
+    }
+
+    table.paleBlueRows tr:nth-child(even) {
+        background: #D0E4F5;
+    }
+
+    table.paleBlueRows thead {
+        background: #0B6FA4;
+        border-bottom: 5px solid #FFFFFF;
+       
+    }
+   th 
+   {
+    background-color: #1976D2;
+    color: #fff;
+   }
+
+
+   table.paleBlueRows thead th 
+   {
+       font-size: 14px;
+       font-weight: bold;
+       color: #FFFFFF;
+       text-align: center;
+       border-left: 2px solid #FFFFFF;
+       
+   }
+
+   .div_height{
+
+       height:261px;
+   }
+
+.imgres {
+    display: block;
+    /*height: inherit;*/ 
+    max-width: 100%;
+    max-height: 100%;
+}
+ 
+
+
+.divtable {
+    display: inline-block;
+    width:100%;
+    overflow: auto;
+    z-index:9999;       
+}

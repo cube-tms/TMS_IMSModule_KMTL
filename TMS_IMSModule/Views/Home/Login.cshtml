@@ -1,0 +1,66 @@
+﻿@model TMS_IMSModule.Models.Login
+@{
+    Layout = null;
+}
+
+<!DOCTYPE html>
+<html>
+<head>
+    <meta name="viewport" content="width=device-width" />
+    <title>Login</title>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <link rel="icon" type="image/png" href="~/Content/Images/Icons/favicon.ico" />
+    <link href="~/Content/bootstrap.css" rel="stylesheet" />
+    <link href="~/Content/bootstrap.min.css" rel="stylesheet" />
+    <link href="~/Content/main.css" rel="stylesheet" />
+    <link href="~/Content/util.css" rel="stylesheet" />
+    <style>
+    </style>
+</head>
+<body>
+    <div class="limiter">
+        <div class="container-login100" style="background-image:url(../../Content/Images/bg-01.jpg)">
+            <div class="wrap-login100">
+                <span class="login100-form-title p-b-10" style="font-size:27px">
+                    Toll management system IMS Module
+                </span>
+                @using (Html.BeginForm("LoginAction", "Home", FormMethod.Post, new { @id = "loginForm" }))
+                {
+                    <span class="login100-form-logo">
+                        <i class="zmdi zmdi-landscape">
+                            <img src="~/Content/Images/logo.png" style="width: 100%;" />
+                        </i>
+                    </span>
+                    <span class="login100-form-title p-b-18 p-t-20">
+                        Log in
+                    </span>
+                    <div class="wrap-input100 validate-input" data-validate="Enter username">
+                        <div class="input-group">
+                            <span class="input-group-addon"><i class="glyphicon glyphicon-user"></i></span>
+                            @Html.TextBoxFor(m => m.UserId, new { @class = "form-control", @Placeholder = "LoginID", @id = "fex1550" })
+                        </div>
+                    </div>
+                    <div class="wrap-input100 validate-input" data-validate="Enter password">
+                        <div class="input-group">
+                            <span class="input-group-addon"><i class="glyphicon glyphicon-lock"></i></span>
+                            @Html.PasswordFor(m => m.Password, new { @class = "form-control", @Placeholder = "Password", @id = "fex1550" })
+                        </div>
+                    </div>
+                    <div class="contact100-form-checkbox">
+                        <div class="input-group">
+                            <div class="checkbox">
+                                <label style="color:white"><input type="checkbox" name="remember"> Remember me</label>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="container-login100-form-btn">
+                        <input id="submit" type="submit" class="login100-form-btn container" value="LOG IN" />
+                        <h5><strong id="alertBoxModal" style="font-size:16px; color:white; margin-top: 20px;">@TempData["msg"]</strong></h5>
+                    </div>
+                }
+            </div>
+        </div>
+    </div>
+</body>
+</html>

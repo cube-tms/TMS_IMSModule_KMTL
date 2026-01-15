@@ -1,0 +1,25 @@
+﻿
+Microsoft Visual Studio Solution File, Format Version 12.00
+# Visual Studio Version 16
+VisualStudioVersion = 16.0.32802.440
+MinimumVisualStudioVersion = 10.0.40219.1
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "TMS_IMSModule", "TMS_IMSModule\TMS_IMSModule.csproj", "{1E60DE0B-5830-41F3-BB81-14B34F1051A2}"
+EndProject
+Global
+	GlobalSection(SolutionConfigurationPlatforms) = preSolution
+		Debug|Any CPU = Debug|Any CPU
+		Release|Any CPU = Release|Any CPU
+	EndGlobalSection
+	GlobalSection(ProjectConfigurationPlatforms) = postSolution
+		{1E60DE0B-5830-41F3-BB81-14B34F1051A2}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{1E60DE0B-5830-41F3-BB81-14B34F1051A2}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{1E60DE0B-5830-41F3-BB81-14B34F1051A2}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{1E60DE0B-5830-41F3-BB81-14B34F1051A2}.Release|Any CPU.Build.0 = Release|Any CPU
+	EndGlobalSection
+	GlobalSection(SolutionProperties) = preSolution
+		HideSolutionNode = FALSE
+	EndGlobalSection
+	GlobalSection(ExtensibilityGlobals) = postSolution
+		SolutionGuid = {BC6B08AA-1600-4E86-9DE8-E0696B8FDB63}
+	EndGlobalSection
+EndGlobal
